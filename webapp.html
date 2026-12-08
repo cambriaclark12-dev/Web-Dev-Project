@@ -1,0 +1,493 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A playful cake decorating game. Choose icing, pick decorations, and make your own cake.">
+    <title>Sweet Studio | Cake Decorating Game</title>
+    <style>
+* { box-sizing: border-box; }
+:root { --ink:#4a3940; --berry:#b34e70; --pink:#f8e8e8; --paper:#fffaf5; --muted:#8d7b7f; }
+body { margin:0; background:var(--paper); color:var(--ink); font-family:Arial, Helvetica, sans-serif; }
+button { font:inherit; }
+.topbar { height:68px; padding:0 6vw; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #f0e4df; background:#fffdf9; }
+.wordmark { display:flex; align-items:center; gap:9px; color:var(--ink); font-family:Georgia,serif; font-size:20px; font-weight:bold; text-decoration:none; }
+.logo { color:var(--berry); font-size:24px; }
+.top-note { color:var(--muted); font-size:13px; }
+.game-layout { max-width:1120px; width:90%; margin:auto; }
+.welcome { padding:42px 0 28px; }
+.eyebrow { color:var(--berry); font-size:11px; font-weight:bold; letter-spacing:2px; margin:0 0 10px; }
+h1 { margin:0; font:normal clamp(38px,5vw,58px)/1.03 Georgia,serif; letter-spacing:-1.5px; }
+h1 em { color:var(--berry); }
+.welcome > p:last-child { max-width:520px; margin:14px 0 0; color:var(--muted); font-size:14px; line-height:1.6; }
+.order-bar { display:flex; justify-content:space-between; align-items:center; gap:18px; margin:0 0 18px; padding:16px 20px; background:#fff; border:1px solid #efdfd9; border-left:5px solid #b34e70; border-radius:8px; box-shadow:0 4px 12px #583a4010; }
+.order-copy { display:flex; flex-direction:column; gap:5px; }
+.order-label,.game-stats span { color:#b34e70; font-size:9px; font-weight:bold; letter-spacing:1.3px; }
+.order-copy strong { font: bold 18px Georgia,serif; }
+.game-stats { display:flex; gap:24px; text-align:center; }
+.game-stats div { display:flex; flex-direction:column; gap:4px; }
+.game-stats strong { font: bold 23px Georgia,serif; }
+.game-stats .time-low { color:#d43c58; animation:pulse .7s infinite alternate; }
+@keyframes pulse { to { transform:scale(1.15); } }
+.workshop { display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:22px; align-items:stretch; }
+.cake-area { min-width:0; padding:18px; background:#f5e9e2; border:1px solid #ead8d1; border-radius:8px; }
+.area-heading { display:flex; align-items:center; justify-content:space-between; padding:0 2px 12px; color:#775e62; font-size:10px; font-weight:bold; letter-spacing:1.4px; }
+.status { font-size:11px; font-weight:normal; letter-spacing:0; color:#937f81; }
+.canvas-wrap { overflow:hidden; border-radius:5px; background:#fff9f1; }
+#cake-canvas { display:block; width:100%; height:auto; cursor:crosshair; touch-action:manipulation; }
+.canvas-tip { margin:11px 0 0; text-align:center; color:#8b777b; font-size:12px; }
+.controls { padding:21px 19px; border:1px solid #eee0db; border-radius:8px; background:#fffdf9; }
+.control-group + .control-group { margin-top:24px; padding-top:19px; border-top:1px solid #f0e6e0; }
+.control-group h2 { margin:0 0 13px; color:#bd8a91; font-size:10px; letter-spacing:1.4px; }
+.control-group h2 span { margin-left:6px; color:var(--ink); font: bold 15px Georgia,serif; letter-spacing:0; }
+.swatches { display:flex; flex-wrap:wrap; gap:9px; }
+.swatch { width:29px; height:29px; padding:0; border:2px solid white; border-radius:50%; background:var(--swatch); box-shadow:0 0 0 1px #e5d9d4; cursor:pointer; }
+.swatch.selected { box-shadow:0 0 0 2px var(--berry); }
+.topping-list { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
+.topping { min-height:67px; padding:7px 3px; border:1px solid #efe3dd; border-radius:6px; background:white; color:var(--ink); cursor:pointer; font-size:11px; }
+.topping:hover,.topping.selected { border-color:#cb7b91; background:#fff4f4; }
+.topping-icon { display:block; min-height:27px; color:#d3586b; font-size:22px; }
+.topping-icon.sprinkles { color:#e8a44f; }
+.topping-icon.heart { color:#d96281; }
+.topping-icon.star { color:#e5b343; }
+.topping-icon.flower { color:#a876bd; }
+.selected-help { min-height:28px; margin:10px 0 0; color:var(--muted); font-size:11px; line-height:1.4; }
+.action-row { display:flex; gap:8px; }
+.secondary-button,.save-button { padding:10px; border:1px solid #e4d5d1; border-radius:5px; background:white; color:var(--ink); cursor:pointer; font-size:12px; }
+.secondary-button { flex:1; }
+.secondary-button:hover { background:#fff4f4; }
+.save-button { width:100%; margin-top:9px; border-color:var(--berry); background:var(--berry); color:white; font-weight:bold; }
+.save-button:hover { background:#9e3f60; }
+.serve-button { width:100%; margin-top:8px; padding:12px; border:0; border-radius:5px; background:#687c4b; color:white; cursor:pointer; font-weight:bold; }
+.serve-button:hover { background:#52683a; transform:translateY(-1px); }
+.serve-button:active { transform:translateY(1px); }
+.page-footer { display:flex; justify-content:space-between; gap:15px; margin:30px 0 22px; padding-top:15px; border-top:1px solid #eee2dc; color:var(--muted); font-size:11px; }
+.order-bar { background:linear-gradient(115deg,#fff,#fff0f8); border:2px dashed #f2a5c4; border-radius:20px; box-shadow:0 6px 0 #f5d9e6; }
+.order-copy { flex-direction:row; align-items:center; gap:12px; }
+.order-details { display:flex; flex-direction:column; gap:5px; }
+.progress-wrap { flex-basis:100%; width:100%; }
+.mascot { display:grid; place-items:center; width:54px; height:54px; flex:none; border-radius:50%; background:#fff; font-size:34px; box-shadow:0 3px 0 #f1cfe0; animation:bob 1.8s ease-in-out infinite; }
+@keyframes bob { 50% { transform:translateY(-5px) rotate(4deg); } }
+.order-label { color:#e05b91; }
+.order-copy strong { font: bold 18px 'Trebuchet MS',sans-serif; }
+.order-progress { height:10px; margin-top:12px; overflow:hidden; background:#f4dce8; border-radius:99px; }
+.order-progress span { display:block; width:0; height:100%; border-radius:99px; background:linear-gradient(90deg,#ff8abb,#ffc657); transition:width .25s ease; }
+.order-progress-text { margin:5px 0 0; color:#9b7387; font-size:11px; }
+body { background-color:#fff2f8; background-image:radial-gradient(#ffd5e7 1px,transparent 1px); background-size:19px 19px; }
+.topbar { background:#fffafd; border-bottom:2px solid #f8d9e8; }
+.wordmark { color:#7e4772; }
+.logo { color:#f078a9; animation:bob 2s infinite; }
+.top-note { padding:7px 12px; border-radius:30px; background:#ffebf4; color:#a75c82; }
+h1 { color:#75446b; font-family:'Trebuchet MS',Arial,sans-serif; font-weight:900; }
+h1 em { color:#ef6e9e; }
+.eyebrow { color:#df5e94; }
+.welcome > p:last-child { color:#8c6b7c; }
+.order-bar { margin-bottom:20px; }
+.game-stats div { min-width:72px; padding:8px 10px; border-radius:13px; background:#fff; box-shadow:0 3px 0 #f4dce8; }
+.game-stats strong { color:#7e4772; font-family:'Trebuchet MS',Arial,sans-serif; }
+.cake-area { background:#ffe5ef; border:2px solid #ffc8de; border-radius:20px; box-shadow:0 6px 0 #f5c7db; }
+.canvas-wrap { border:3px solid #fff; border-radius:14px; }
+#cake-canvas { border-radius:10px; }
+.canvas-tip { color:#a15d7e; font-weight:bold; }
+.controls { border:2px solid #f7d5e4; border-radius:20px; box-shadow:0 6px 0 #f1d8e2; }
+.control-group h2 { color:#e279a4; }
+.control-group h2 span { color:#75446b; font-family:'Trebuchet MS',Arial,sans-serif; }
+.swatch { width:35px; height:35px; transition:transform .15s; }
+.swatch:hover { transform:scale(1.16) rotate(-8deg); }
+.swatch.selected { box-shadow:0 0 0 3px #ef6e9e; }
+.topping { border:2px solid #f6dfeb; border-radius:13px; transition:transform .15s,background .15s; }
+.topping:hover { transform:translateY(-3px) rotate(-2deg); }
+.topping.selected { border-color:#ee81ad; background:#fff0f7; box-shadow:0 3px 0 #f5c6dc; }
+.selected-help { color:#966780; }
+.secondary-button { border-radius:12px; }
+.save-button { border-radius:14px; background:#b58ad9; border-color:#b58ad9; }
+.save-button:hover { background:#9f70ca; }
+.serve-button { border-radius:14px; background:#f078a9; box-shadow:0 4px 0 #cf5588; font-size:14px; }
+.serve-button:hover { background:#e45d94; transform:translateY(-2px); }
+.serve-button:disabled { opacity:.6; cursor:wait; }
+.page-footer { color:#a36d8a; border-color:#f4cee0; }
+.canvas-wrap.celebrate { animation:wiggle .45s ease-in-out 3; }
+@keyframes wiggle { 25% { transform:rotate(1deg) scale(1.01); } 75% { transform:rotate(-1deg) scale(1.01); } }
+.confetti-rain { position:fixed; inset:0; z-index:20; overflow:hidden; pointer-events:none; }
+.confetti-piece { position:absolute; top:-24px; width:11px; height:17px; border-radius:3px; animation:confetti-fall var(--fall-time) linear forwards; }
+.confetti-piece:nth-child(3n) { border-radius:50%; width:12px; height:12px; }
+@keyframes confetti-fall { to { transform:translate3d(var(--drift),110vh,0) rotate(900deg); opacity:.85; } }
+@media(prefers-reduced-motion:reduce) { .confetti-piece { animation-duration:1.5s !important; } }
+@media(max-width:760px) { .workshop { grid-template-columns:1fr; } .controls { display:grid; grid-template-columns:1fr 1fr; gap:18px; } .control-group + .control-group { margin:0; padding:0; border:0; } .finish-group { grid-column:1 / -1; padding-top:15px !important; border-top:1px solid #f0e6e0 !important; } }
+@media(max-width:480px) { .topbar { height:58px; padding:0 5%; } .top-note { font-size:11px; } .game-layout { width:92%; } .welcome { padding-top:32px; } .order-bar { align-items:flex-start; flex-direction:column; } .game-stats { width:100%; justify-content:flex-end; } .cake-area { padding:10px; } .controls { grid-template-columns:1fr; } .finish-group { grid-column:auto; } .page-footer { flex-direction:column; } }
+
+</style>
+    <script>
+document.addEventListener('DOMContentLoaded', () => {
+(() => {
+    const canvas = document.getElementById('cake-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const frostingButtons = [...document.querySelectorAll('.swatch')];
+    const toppingButtons = [...document.querySelectorAll('.topping')];
+    const status = document.getElementById('status');
+    const help = document.getElementById('selected-help');
+    const names = { sprinkle: 'Sprinkles', cherry: 'Cherry', heart: 'Heart', star: 'Star', flower: 'Flower' };
+    const colors = ['#f45b82', '#ffd34e', '#65b8d2', '#a97bd1', '#73b77c', '#fff5e5'];
+    let frosting = '#f5a9ba';
+    let selected = 'sprinkle';
+    let decorations = [];
+    let history = [];
+    const orderText = document.getElementById('order-text');
+    const timerDisplay = document.getElementById('timer');
+    const scoreDisplay = document.getElementById('score');
+    let score = 0;
+    let secondsLeft = 60;
+    let order = null;
+    let isServing = false;
+    const toppingNames = { sprinkle: 'sprinkles', cherry: 'cherries', heart: 'hearts', star: 'stars', flower: 'flowers' };
+    const frostingNames = { '#f5a9ba': 'strawberry pink', '#9cc8a4': 'mint green', '#a8b9e8': 'blueberry blue', '#e9c66c': 'lemon yellow', '#c6a2df': 'lavender', '#fff0dc': 'vanilla' };
+    const orderLabel = document.querySelector('.order-label');
+    const progressFill = document.getElementById('progress-fill');
+    const progressText = document.getElementById('progress-text');
+    const guests = [
+        { name: 'Mochi the bunny', face: '\u{1F430}' },
+        { name: 'Pip the bear', face: '\u{1F43B}' },
+        { name: 'Peaches the kitty', face: '\u{1F431}' },
+        { name: 'Boba the frog', face: '\u{1F438}' }
+    ];
+
+    function updateProgress() {
+        if (!order) return;
+        const matched = decorations.filter(item => item.type === order.topping).length;
+        const frostingDone = frosting === order.color;
+        const completeParts = (frostingDone ? 1 : 0) + Math.min(matched, order.count);
+        const totalParts = order.count + 1;
+        progressFill.style.width = `${(completeParts / totalParts) * 100}%`;
+        progressText.textContent = `${frostingDone ? 'Frosting done!' : 'Match the frosting'}  |  ${Math.min(matched, order.count)} / ${order.count} ${toppingNames[order.topping]}`;
+    }
+
+    function dropConfetti() {
+        const layer = document.createElement('div');
+        layer.className = 'confetti-rain';
+        layer.setAttribute('aria-hidden', 'true');
+        const partyColors = ['#ff6fae', '#ffd34e', '#91d8c0', '#9e82e8', '#ff916e', '#78c9eb'];
+        for (let i = 0; i < 90; i++) {
+            const piece = document.createElement('i');
+            piece.className = 'confetti-piece';
+            piece.style.left = `${Math.random() * 100}%`;
+            piece.style.backgroundColor = partyColors[Math.floor(Math.random() * partyColors.length)];
+            piece.style.setProperty('--fall-time', `${2.2 + Math.random() * 2.4}s`);
+            piece.style.setProperty('--drift', `${Math.random() * 180 - 90}px`);
+            piece.style.animationDelay = `${Math.random() * 0.8}s`;
+            layer.appendChild(piece);
+        }
+        document.body.appendChild(layer);
+        window.setTimeout(() => layer.remove(), 5500);
+    }
+
+    function newOrder() {
+        const frostingButton = frostingButtons[Math.floor(Math.random() * frostingButtons.length)];
+        const topping = Object.keys(names)[Math.floor(Math.random() * Object.keys(names).length)];
+        const count = 2 + Math.floor(Math.random() * 3);
+        const guest = guests[Math.floor(Math.random() * guests.length)];
+        order = { color: frostingButton.dataset.color, topping, count };
+        orderLabel.textContent = `${guest.name.toUpperCase()} WANTS...`;
+        document.querySelector('.mascot').textContent = guest.face;
+        orderText.textContent = `${frostingNames[order.color]} frosting + ${count} ${toppingNames[topping]}`;
+        chooseTopping(toppingButtons.find(button => button.dataset.topping === topping));
+        secondsLeft = 60;
+        isServing = false;
+        document.getElementById('serve-button').disabled = false;
+        timerDisplay.textContent = secondsLeft;
+        timerDisplay.classList.remove('time-low');
+        status.textContent = 'New order! Get decorating';
+        updateProgress();
+    }
+
+    window.setInterval(() => {
+        if (secondsLeft <= 0) return;
+        secondsLeft -= 1;
+        timerDisplay.textContent = secondsLeft;
+        if (secondsLeft <= 10) timerDisplay.classList.add('time-low');
+        if (secondsLeft === 0) status.textContent = 'Time is up! Serve it anyway or start a new order.';
+    }, 1000);
+
+    function roundedRect(x, y, width, height, radius) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, width, height, radius);
+        ctx.fill();
+    }
+
+    function drawCake() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#fff9f1';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Soft dots in the background
+        ctx.fillStyle = '#f3e8dd';
+        [[82,82],[630,85],[95,395],[628,400],[575,145]].forEach(([x,y]) => {
+            ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2); ctx.fill();
+        });
+
+        // Plate and cake layers
+        ctx.fillStyle = '#e7d6cb';
+        ctx.beginPath(); ctx.ellipse(360, 414, 230, 34, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.ellipse(360, 405, 218, 29, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d9a777';
+        roundedRect(194, 224, 332, 172, 20);
+        ctx.fillStyle = '#f2cf9b';
+        roundedRect(204, 238, 312, 145, 15);
+        ctx.fillStyle = '#fff0d6';
+        ctx.fillRect(205, 292, 310, 16);
+
+        // Frosting drips around the upper layer
+        ctx.fillStyle = frosting;
+        ctx.beginPath();
+        ctx.moveTo(190, 226);
+        ctx.bezierCurveTo(190, 184, 265, 164, 360, 164);
+        ctx.bezierCurveTo(455, 164, 530, 184, 530, 226);
+        ctx.lineTo(530, 254);
+        ctx.quadraticCurveTo(520, 269, 510, 254);
+        ctx.lineTo(498, 231);
+        ctx.quadraticCurveTo(487, 219, 476, 235);
+        ctx.lineTo(468, 270);
+        ctx.quadraticCurveTo(455, 287, 443, 268);
+        ctx.lineTo(433, 232);
+        ctx.quadraticCurveTo(420, 218, 407, 235);
+        ctx.lineTo(398, 257);
+        ctx.quadraticCurveTo(384, 275, 370, 256);
+        ctx.lineTo(358, 228);
+        ctx.quadraticCurveTo(345, 215, 331, 232);
+        ctx.lineTo(321, 267);
+        ctx.quadraticCurveTo(307, 284, 294, 263);
+        ctx.lineTo(284, 233);
+        ctx.quadraticCurveTo(270, 218, 257, 237);
+        ctx.lineTo(247, 259);
+        ctx.quadraticCurveTo(234, 274, 221, 255);
+        ctx.lineTo(211, 230);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath(); ctx.ellipse(360, 207, 170, 48, 0, 0, Math.PI * 2); ctx.fill();
+
+        // A little happy cake face
+        ctx.fillStyle = '#694752';
+        ctx.beginPath(); ctx.arc(343, 346, 5, 0, Math.PI*2); ctx.arc(377, 346, 5, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#f28ea7';
+        ctx.beginPath(); ctx.ellipse(328, 359, 9, 5, 0, 0, Math.PI*2); ctx.ellipse(392, 359, 9, 5, 0, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#694752'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(360, 354, 9, 0.2, Math.PI - 0.2); ctx.stroke();
+
+        decorations.forEach(drawDecoration);
+        // Small label
+        ctx.fillStyle = '#a88b84';
+        ctx.font = '14px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('click to add your toppings', 360, 475);
+    }
+
+    function drawDecoration(item) {
+        ctx.save();
+        ctx.translate(item.x, item.y);
+        if (item.type === 'sprinkle') {
+            for (let i = 0; i < 9; i++) {
+                const angle = (Math.PI * 2 * i) / 9;
+                const radius = 14 + (i % 3) * 6;
+                ctx.save();
+                ctx.translate(Math.cos(angle) * radius, Math.sin(angle) * radius);
+                ctx.rotate(angle + i);
+                ctx.strokeStyle = colors[(i + item.seed) % colors.length];
+                ctx.lineWidth = 5;
+                ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(-4,0); ctx.lineTo(4,0); ctx.stroke();
+                ctx.restore();
+            }
+        } else if (item.type === 'cherry') {
+            ctx.strokeStyle = '#64884d'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(0, 1); ctx.quadraticCurveTo(4,-15,12,-18); ctx.stroke();
+            ctx.fillStyle = '#cf3e55'; ctx.beginPath(); ctx.arc(0,5,13,0,Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#f68a8f'; ctx.beginPath(); ctx.arc(-4,1,4,0,Math.PI*2); ctx.fill();
+        } else if (item.type === 'heart') {
+            ctx.fillStyle = '#e45e7a'; ctx.font = '36px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('\u2665',0,1);
+        } else if (item.type === 'star') {
+            ctx.fillStyle = '#f1be45'; ctx.font = '38px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('\u2605',0,1);
+        } else if (item.type === 'flower') {
+            for (let i=0;i<5;i++) {
+                const a = (Math.PI*2*i)/5;
+                ctx.fillStyle = '#bd85ce'; ctx.beginPath(); ctx.arc(Math.cos(a)*9,Math.sin(a)*9,7,0,Math.PI*2); ctx.fill();
+            }
+            ctx.fillStyle='#f3cd56'; ctx.beginPath(); ctx.arc(0,0,6,0,Math.PI*2); ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function chooseFrosting(button) {
+        frosting = button.dataset.color;
+        frostingButtons.forEach(b => { const active = b === button; b.classList.toggle('selected', active); b.setAttribute('aria-pressed', String(active)); });
+        status.textContent = 'Frosting changed!';
+        drawCake();
+        updateProgress();
+    }
+
+    function chooseTopping(button) {
+        selected = button.dataset.topping;
+        toppingButtons.forEach(b => { const active = b === button; b.classList.toggle('selected', active); b.setAttribute('aria-pressed', String(active)); });
+        help.textContent = `${names[selected]} selected. Click the cake to add it.`;
+        status.textContent = `${names[selected]} selected`;
+    }
+
+    frostingButtons.forEach(button => button.addEventListener('click', () => chooseFrosting(button)));
+    toppingButtons.forEach(button => button.addEventListener('click', () => chooseTopping(button)));
+
+    canvas.addEventListener('click', event => {
+        const bounds = canvas.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) * canvas.width / bounds.width;
+        const y = (event.clientY - bounds.top) * canvas.height / bounds.height;
+        if (x < 190 || x > 530 || y < 155 || y > 375) {
+            status.textContent = 'Click on the cake to decorate it';
+            return;
+        }
+        history.push({ frosting, decorations: decorations.map(item => ({ ...item })) });
+        decorations.push({ x, y, type: selected, seed: decorations.length });
+        status.textContent = `${names[selected]} added!`;
+        drawCake();
+        updateProgress();
+    });
+
+    document.getElementById('undo-button').addEventListener('click', () => {
+        const previous = history.pop();
+        if (!previous) { status.textContent = 'Nothing to undo yet'; return; }
+        frosting = previous.frosting;
+        decorations = previous.decorations;
+        frostingButtons.forEach(button => {
+            const active = button.dataset.color === frosting;
+            button.classList.toggle('selected', active);
+            button.setAttribute('aria-pressed', String(active));
+        });
+        status.textContent = 'Last change undone';
+        drawCake();
+        updateProgress();
+    });
+
+    document.getElementById('clear-button').addEventListener('click', () => {
+        history = [];
+        decorations = [];
+        frosting = '#f5a9ba';
+        chooseFrosting(frostingButtons[0]);
+        chooseTopping(toppingButtons[0]);
+        status.textContent = 'Fresh cake!';
+        drawCake();
+        updateProgress();
+    });
+
+    document.getElementById('surprise-button').addEventListener('click', () => {
+        history.push({ frosting, decorations: decorations.map(item => ({ ...item })) });
+        frosting = frostingButtons[Math.floor(Math.random() * frostingButtons.length)].dataset.color;
+        const frostingButton = frostingButtons.find(button => button.dataset.color === frosting);
+        frostingButtons.forEach(button => { const active = button === frostingButton; button.classList.toggle('selected', active); button.setAttribute('aria-pressed', String(active)); });
+        decorations = Array.from({ length: 8 }, (_, i) => ({
+            x: 240 + Math.random() * 240,
+            y: 180 + Math.random() * 95,
+            type: ['sprinkle','cherry','heart','star','flower'][Math.floor(Math.random() * 5)],
+            seed: i
+        }));
+        status.textContent = 'Surprise cake created!';
+        drawCake();
+        updateProgress();
+    });
+
+    document.getElementById('serve-button').addEventListener('click', () => {
+        if (isServing) return;
+        isServing = true;
+        document.getElementById('serve-button').disabled = true;
+        const matchingToppings = decorations.filter(item => item.type === order.topping).length;
+        const frostingMatch = frosting === order.color;
+        const toppingPoints = Math.min(matchingToppings, order.count) * 12;
+        const perfectToppings = matchingToppings === order.count;
+        const timeBonus = secondsLeft > 0 ? Math.floor(secondsLeft / 2) : 0;
+        const earned = (frostingMatch ? 30 : 0) + toppingPoints + (perfectToppings ? 15 : 0) + timeBonus;
+        if (frostingMatch && perfectToppings) dropConfetti();
+        score += earned;
+        scoreDisplay.textContent = score;
+        const canvasWrap = document.querySelector('.canvas-wrap');
+        canvasWrap.classList.remove('celebrate');
+        void canvasWrap.offsetWidth;
+        canvasWrap.classList.add('celebrate');
+        window.setTimeout(() => canvasWrap.classList.remove('celebrate'), 1400);
+        if (frostingMatch && perfectToppings) {
+            status.textContent = `Perfect order! +${earned} points!`;
+        } else {
+            status.textContent = `Cake served! +${earned} points. ${frostingMatch ? 'Frosting matched.' : 'Try matching the frosting next time.'}`;
+        }
+        history = [];
+        decorations = [];
+        drawCake();
+        window.setTimeout(newOrder, 1700);
+    });
+
+    newOrder();
+    drawCake();
+})();
+});
+
+</script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="wordmark" href="webapp.html"><span class="logo">&#10047;</span> Sweet Studio</a>
+        <span class="top-note">A little cake break</span>
+    </header>
+    <main class="game-layout">
+        <section class="welcome">
+            <p class="eyebrow">YOUR DIGITAL BAKERY</p>
+            <h1>Make a cake<br><em>your way.</em></h1>
+            <p>Can you make the cake the customer ordered before the timer runs out? Match the frosting, add the toppings, and serve it for points.</p>
+        </section>
+        <section class="order-bar" aria-label="Current cake order">
+            <div class="order-copy"><span class="mascot" aria-hidden="true">&#128048;</span><span class="order-details"><span class="order-label">CUSTOMER ORDER</span><strong id="order-text">Strawberry frosting with 3 cherries</strong></span></div>
+            <div class="game-stats"><div><span>TIME</span><strong id="timer">60</strong></div><div><span>BAKERY POINTS</span><strong id="score">0</strong></div></div>
+            <div class="progress-wrap"><div class="order-progress"><span id="progress-fill"></span></div><p class="order-progress-text" id="progress-text">0 / 3 toppings added</p></div>
+        </section>
+        <section class="workshop" aria-label="Cake decorating game">
+            <div class="cake-area">
+                <div class="area-heading"><span>YOUR CAKE</span><span class="status" id="status">Ready to decorate</span></div>
+                <div class="canvas-wrap">
+                    <canvas id="cake-canvas" width="720" height="500" aria-label="Cake decorating canvas. Select a decoration, then click on the cake to add it."></canvas>
+                </div>
+                <p class="canvas-tip">Choose a topping, then click on the cake to add it.</p>
+            </div>
+            <aside class="controls">
+                <div class="control-group">
+                    <h2>01 <span>Frosting</span></h2>
+                    <div class="swatches" role="group" aria-label="Choose frosting color">
+                        <button class="swatch selected" data-color="#f5a9ba" style="--swatch:#f5a9ba" aria-label="Strawberry pink" aria-pressed="true"></button>
+                        <button class="swatch" data-color="#9cc8a4" style="--swatch:#9cc8a4" aria-label="Mint green" aria-pressed="false"></button>
+                        <button class="swatch" data-color="#a8b9e8" style="--swatch:#a8b9e8" aria-label="Blueberry blue" aria-pressed="false"></button>
+                        <button class="swatch" data-color="#e9c66c" style="--swatch:#e9c66c" aria-label="Lemon yellow" aria-pressed="false"></button>
+                        <button class="swatch" data-color="#c6a2df" style="--swatch:#c6a2df" aria-label="Lavender purple" aria-pressed="false"></button>
+                        <button class="swatch" data-color="#fff0dc" style="--swatch:#fff0dc" aria-label="Vanilla cream" aria-pressed="false"></button>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <h2>02 <span>Decorations</span></h2>
+                    <div class="topping-list" role="group" aria-label="Choose a cake decoration">
+                        <button class="topping selected" data-topping="sprinkle" aria-pressed="true"><span class="topping-icon sprinkles">&#10022;</span><span>Sprinkles</span></button>
+                        <button class="topping" data-topping="cherry" aria-pressed="false"><span class="topping-icon">&#127826;</span><span>Cherry</span></button>
+                        <button class="topping" data-topping="heart" aria-pressed="false"><span class="topping-icon heart">&#9829;</span><span>Heart</span></button>
+                        <button class="topping" data-topping="star" aria-pressed="false"><span class="topping-icon star">&#9733;</span><span>Star</span></button>
+                        <button class="topping" data-topping="flower" aria-pressed="false"><span class="topping-icon flower">&#10047;</span><span>Flower</span></button>
+                    </div>
+                    <p class="selected-help" id="selected-help">Sprinkles selected. Click the cake to add some.</p>
+                </div>
+                <div class="control-group finish-group">
+                    <h2>03 <span>Finish up</span></h2>
+                    <div class="action-row">
+                        <button class="secondary-button" id="undo-button" type="button">Undo</button>
+                        <button class="secondary-button" id="clear-button" type="button">Start over</button>
+                    </div>
+                    <button class="save-button" id="surprise-button" type="button">Surprise me &#10024;</button>
+                    <button class="serve-button" id="serve-button" type="button">Serve this cake</button>
+                </div>
+            </aside>
+        </section>
+        <footer class="page-footer"><span>Sweet Studio</span><span>Made for your imagination (and your sweet tooth).</span></footer>
+    </main>
+</body>
+</html>
+
